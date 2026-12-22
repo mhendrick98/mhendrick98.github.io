@@ -28,7 +28,7 @@ Start the local editor from the repo root:
 python3 tools/blog.py
 ```
 
-Then open http://127.0.0.1:8765
+Then open the URL printed by the command. The default is http://127.0.0.1:8765. If that port is already serving this editor, the command reopens it. If the port is taken by something else, the editor starts on the next free port.
 
 Use the editor to create, edit, preview, or delete posts. Saving writes:
 
