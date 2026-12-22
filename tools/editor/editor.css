@@ -209,6 +209,21 @@ button.danger {
   border-color: var(--danger);
 }
 
+.stopped {
+  max-width: 40rem;
+  margin: 4rem auto;
+  padding: 0 1.25rem;
+}
+
+.stopped h1 {
+  font-weight: normal;
+}
+
+.stopped code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.95em;
+}
+
 .form-actions {
   flex-direction: column;
   align-items: stretch;

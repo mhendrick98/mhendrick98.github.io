@@ -481,6 +481,10 @@ class BlogRequestHandler(SimpleHTTPRequestHandler):
             if path == "/api/preview":
                 self._send_json(200, preview_payload(payload))
                 return
+            if path == "/api/shutdown":
+                self._send_json(200, {"ok": True})
+                threading.Thread(target=shutdown_server, args=(self.server,), daemon=True).start()
+                return
         except BlogError as exc:
             self._send_json(400, {"error": str(exc)})
             return
@@ -576,6 +580,11 @@ def editor_url(host: str, port: int) -> str:
     return f"http://{host}:{port}/"
 
 
+def shutdown_server(server: ThreadingHTTPServer) -> None:
+    server.shutdown()
+    server.server_close()
+
+
 def editor_already_running(host: str, port: int) -> bool:
     try:
         with urllib.request.urlopen(f"{editor_url(host, port)}api/posts", timeout=0.5) as response:
@@ -623,6 +632,8 @@ def serve(root: Path, host: str, port: int, open_browser: bool) -> None:
         server.serve_forever()
     except KeyboardInterrupt:
         print("\nStopped.")
+    else:
+        print("Stopped.")
     finally:
         server.server_close()
 

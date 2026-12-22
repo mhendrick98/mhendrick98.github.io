@@ -8,6 +8,7 @@ import socket
 import sys
 import tempfile
 import threading
+import time
 import unittest
 import urllib.error
 import urllib.request
@@ -154,8 +155,10 @@ class EditorApiTests(unittest.TestCase):
         self.base = f"http://127.0.0.1:{self.server.server_address[1]}"
 
     def tearDown(self):
-        self.server.shutdown()
+        if self.thread.is_alive():
+            self.server.shutdown()
         self.server.server_close()
+        self.thread.join(timeout=1)
         self.temp.cleanup()
 
     def request(self, path, method="GET", payload=None):
@@ -236,6 +239,28 @@ class EditorApiTests(unittest.TestCase):
         status, payload = self.request("/api/posts", method="POST", payload={"title": ""})
         self.assertEqual(status, 400)
         self.assertIn("Title is required.", payload["error"])
+
+    def test_shutdown_stops_the_editor_server(self):
+        status, body = self.request("/")
+        self.assertEqual(status, 200)
+        self.assertIn(b"Stop editor", body)
+
+        status, payload = self.request("/api/shutdown", method="POST", payload={})
+        self.assertEqual(status, 200)
+        self.assertTrue(payload["ok"])
+        self.thread.join(timeout=2)
+        self.assertFalse(self.thread.is_alive())
+        port = self.server.server_address[1]
+        deadline = time.time() + 2
+        while True:
+            try:
+                with socket.socket() as sock:
+                    sock.bind(("127.0.0.1", port))
+                break
+            except OSError:
+                if time.time() > deadline:
+                    raise
+                time.sleep(0.05)
 
 
 class PortBindTests(unittest.TestCase):
