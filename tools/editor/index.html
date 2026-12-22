@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Blog editor</title>
+    <link rel="stylesheet" href="/editor.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div>
+        <h1>Blog editor</h1>
+        <p class="lede">Write a post, preview it, and save the HTML files for the site.</p>
+      </div>
+      <div class="topbar-actions">
+        <a class="button secondary" href="/site/blog.html" target="_blank" rel="noreferrer">Open blog</a>
+        <button type="button" id="new-post">New post</button>
+      </div>
+    </header>
+
+    <main class="layout">
+      <aside class="sidebar">
+        <h2>Posts</h2>
+        <ul id="post-list"></ul>
+      </aside>
+
+      <section class="editor-pane">
+        <form id="post-form">
+          <label>
+            Title
+            <input id="title" name="title" type="text" maxlength="200" required />
+          </label>
+
+          <div class="row">
+            <label>
+              Date
+              <input id="date" name="date" type="date" required />
+            </label>
+            <label>
+              Browser tab title
+              <input id="pageTitle" name="pageTitle" type="text" maxlength="200" placeholder="Defaults to the post title" />
+            </label>
+          </div>
+
+          <label>
+            Excerpt
+            <textarea id="excerpt" name="excerpt" rows="2" maxlength="400" placeholder="Shown on the blog listing. Leave blank to use the first paragraph."></textarea>
+          </label>
+
+          <label>
+            Medium URL
+            <input id="mediumUrl" name="mediumUrl" type="url" placeholder="Optional. Adds a Medium comment link at the end of the post." />
+          </label>
+
+          <label>
+            Body
+            <textarea id="body" name="body" rows="12" required placeholder="Write in Markdown. Separate paragraphs with a blank line. Use **bold**, *italic*, [links](https://example.com), lists, and ## headings."></textarea>
+          </label>
+
+          <div class="form-actions">
+            <div class="form-buttons">
+              <button type="submit" id="save-post">Save post</button>
+              <button type="button" class="danger" id="delete-post" hidden>Delete</button>
+            </div>
+            <p id="status" class="status" role="status"></p>
+          </div>
+        </form>
+      </section>
+
+      <section class="preview-pane">
+        <div class="preview-header">
+          <h2>Preview</h2>
+          <a id="preview-link" href="/site/blog.html" target="_blank" rel="noreferrer">View saved page</a>
+        </div>
+        <iframe id="preview" title="Post preview"></iframe>
+      </section>
+    </main>
+    <script src="/editor.js"></script>
+  </body>
+</html>

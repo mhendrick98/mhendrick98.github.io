@@ -6,6 +6,9 @@ Personal site for Michael Hendrick. Plain HTML and CSS, deployed via GitHub Page
 
 - `index.html` — home page
 - `projects.html`, `research.html`, `workshops.html`, `blog.html` — content pages
+- `blog1.html`, `blog2.html`, … — generated blog posts
+- `posts/` — blog post source files used by the editor
+- `tools/blog.py` — local blog editor and HTML generator
 - `style.css` — shared stylesheet
 - `assets/` — resume and research PDFs
 
@@ -16,6 +19,34 @@ python3 -m http.server 8000
 ```
 
 Then open http://localhost:8000
+
+## Writing blog posts
+
+Start the local editor from the repo root:
+
+```bash
+python3 tools/blog.py
+```
+
+Then open http://127.0.0.1:8765
+
+Use the editor to create, edit, preview, or delete posts. Saving writes:
+
+- `posts/blogN.json` — the editable source
+- `blogN.html` — the public post page
+- `blog.html` — the blog listing, newest first
+
+The body uses Markdown: blank lines for paragraphs, `**bold**`, `*italic*`, `[links](https://example.com)`, lists, `##` headings, and fenced code blocks.
+
+You can also regenerate the HTML without opening the editor:
+
+```bash
+python3 tools/blog.py generate
+```
+
+Commit the updated `posts/` files and generated HTML, then push to publish on GitHub Pages.
+
+`blog.html` and `blogN.html` are generated. Edit posts in the local editor or in `posts/`, then regenerate.
 
 ## Assets
 
