@@ -19,6 +19,7 @@ const els = {
   previewLink: document.getElementById("preview-link"),
   deleteButton: document.getElementById("delete-post"),
   newButton: document.getElementById("new-post"),
+  stopButton: document.getElementById("stop-editor"),
 };
 
 function todayIso() {
@@ -175,6 +176,29 @@ async function savePost(event) {
   }
 }
 
+function showStoppedScreen() {
+  document.body.innerHTML = `
+    <main class="stopped">
+      <h1>Editor stopped</h1>
+      <p>The local blog editor is no longer running. You can close this tab.</p>
+      <p>Start it again with <code>python3 tools/blog.py</code>.</p>
+    </main>
+  `;
+}
+
+async function stopEditor() {
+  if (state.dirty && !window.confirm("You have unsaved changes. Stop the editor anyway?")) {
+    return;
+  }
+  try {
+    await api("/api/shutdown", { method: "POST", body: "{}" });
+  } catch (error) {
+    // The server may close the connection as it exits.
+  }
+  state.dirty = false;
+  showStoppedScreen();
+}
+
 async function deleteCurrentPost() {
   if (!state.currentId) {
     return;
@@ -204,6 +228,7 @@ for (const field of [els.title, els.pageTitle, els.date, els.excerpt, els.medium
 els.form.addEventListener("submit", savePost);
 els.newButton.addEventListener("click", startNewPost);
 els.deleteButton.addEventListener("click", deleteCurrentPost);
+els.stopButton.addEventListener("click", stopEditor);
 window.addEventListener("keydown", (event) => {
   if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "s") {
     event.preventDefault();

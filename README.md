@@ -30,6 +30,8 @@ python3 tools/blog.py
 
 Then open the URL printed by the command. The default is http://127.0.0.1:8765. If that port is already serving this editor, the command reopens it. If the port is taken by something else, the editor starts on the next free port.
 
+When you are done, click **Stop editor** in the top bar. That shuts down the local server so the port is free the next time you start it. You can also stop it with Ctrl+C in the terminal.
+
 Use the editor to create, edit, preview, or delete posts. Saving writes:
 
 - `posts/blogN.json` — the editable source
