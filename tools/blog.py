@@ -168,7 +168,8 @@ def render_markdown(body: str) -> str:
         if re.match(r"^[-*]\s+", line):
             items: list[str] = []
             while i < len(lines) and re.match(r"^[-*]\s+", lines[i]):
-                items.append(f"<li>{render_inline(re.sub(r'^[-*]\s+', '', lines[i]))}</li>")
+                item_text = re.sub(r"^[-*]\s+", "", lines[i])
+                items.append(f"<li>{render_inline(item_text)}</li>")
                 i += 1
             blocks.append("<ul>\n" + "\n".join(items) + "\n</ul>")
             continue
@@ -176,7 +177,8 @@ def render_markdown(body: str) -> str:
         if re.match(r"^\d+\.\s+", line):
             items = []
             while i < len(lines) and re.match(r"^\d+\.\s+", lines[i]):
-                items.append(f"<li>{render_inline(re.sub(r'^\d+\.\s+', '', lines[i]))}</li>")
+                item_text = re.sub(r"^\d+\.\s+", "", lines[i])
+                items.append(f"<li>{render_inline(item_text)}</li>")
                 i += 1
             blocks.append("<ol>\n" + "\n".join(items) + "\n</ol>")
             continue
