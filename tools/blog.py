@@ -5,11 +5,14 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import errno
 import html
 import json
 import re
 import sys
 import threading
+import urllib.error
+import urllib.request
 import webbrowser
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -25,6 +28,8 @@ SAFE_URL_RE = re.compile(r"^(https?://|mailto:|/|\./|#)", re.IGNORECASE)
 MAX_BODY_BYTES = 1_000_000
 EMAIL = "rsfmike@hotmail.com"
 SITE_AUTHOR = "Michael Hendrick"
+DEFAULT_PORT = 8765
+PORT_SEARCH_LIMIT = 20
 
 
 class BlogError(Exception):
@@ -567,10 +572,48 @@ class BlogRequestHandler(SimpleHTTPRequestHandler):
         self.wfile.write(data)
 
 
+def editor_url(host: str, port: int) -> str:
+    return f"http://{host}:{port}/"
+
+
+def editor_already_running(host: str, port: int) -> bool:
+    try:
+        with urllib.request.urlopen(f"{editor_url(host, port)}api/posts", timeout=0.5) as response:
+            payload = json.loads(response.read().decode("utf-8"))
+    except (urllib.error.URLError, TimeoutError, json.JSONDecodeError, OSError):
+        return False
+    return isinstance(payload, dict) and isinstance(payload.get("posts"), list)
+
+
+def bind_editor_server(
+    host: str, port: int, handler: type[BlogRequestHandler]
+) -> tuple[ThreadingHTTPServer | None, int]:
+    last_error: OSError | None = None
+    for candidate in range(port, port + PORT_SEARCH_LIMIT):
+        try:
+            return ThreadingHTTPServer((host, candidate), handler), candidate
+        except OSError as exc:
+            if exc.errno != errno.EADDRINUSE:
+                raise
+            last_error = exc
+            if candidate == port and editor_already_running(host, port):
+                return None, port
+    raise BlogError(
+        f"Ports {port}-{port + PORT_SEARCH_LIMIT - 1} are already in use."
+    ) from last_error
+
+
 def serve(root: Path, host: str, port: int, open_browser: bool) -> None:
     handler = type("BoundBlogRequestHandler", (BlogRequestHandler,), {"root": root})
-    server = ThreadingHTTPServer((host, port), handler)
-    url = f"http://{host}:{port}/"
+    server, bound_port = bind_editor_server(host, port, handler)
+    url = editor_url(host, bound_port)
+    if server is None:
+        print(f"Blog editor is already running at {url}")
+        if open_browser:
+            webbrowser.open(url)
+        return
+    if bound_port != port:
+        print(f"Port {port} is in use, so the editor started on port {bound_port}.")
     print(f"Blog editor running at {url}")
     print(f"Site preview running at {url}site/")
     print("Press Ctrl+C to stop.")
@@ -594,7 +637,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="serve the local editor, or generate HTML from posts/",
     )
     parser.add_argument("--host", default="127.0.0.1")
-    parser.add_argument("--port", type=int, default=8765)
+    parser.add_argument("--port", type=int, default=DEFAULT_PORT)
     parser.add_argument("--no-browser", action="store_true")
     parser.add_argument("--root", type=Path, default=ROOT)
     return parser

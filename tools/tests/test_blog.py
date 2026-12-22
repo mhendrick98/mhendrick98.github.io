@@ -4,13 +4,14 @@
 from __future__ import annotations
 
 import json
+import socket
 import sys
 import tempfile
 import threading
 import unittest
 import urllib.error
 import urllib.request
-from http.server import ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -235,6 +236,76 @@ class EditorApiTests(unittest.TestCase):
         status, payload = self.request("/api/posts", method="POST", payload={"title": ""})
         self.assertEqual(status, 400)
         self.assertIn("Title is required.", payload["error"])
+
+
+class PortBindTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp.name)
+        (self.root / "posts").mkdir()
+        (self.root / "style.css").write_text("body { color: #111; }\n", encoding="utf-8")
+        blog.write_post(self.root, blog.normalize_post(sample_post()))
+        blog.generate_site(self.root)
+        self.servers: list[ThreadingHTTPServer] = []
+        self.threads: list[threading.Thread] = []
+
+    def tearDown(self):
+        for server in self.servers:
+            server.shutdown()
+            server.server_close()
+        for thread in self.threads:
+            thread.join(timeout=1)
+        self.temp.cleanup()
+
+    def start_editor(self, port: int) -> ThreadingHTTPServer:
+        handler = type("TestHandler", (blog.BlogRequestHandler,), {"root": self.root})
+        server = ThreadingHTTPServer(("127.0.0.1", port), handler)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        self.servers.append(server)
+        self.threads.append(thread)
+        return server
+
+    def free_port(self) -> int:
+        with socket.socket() as sock:
+            sock.bind(("127.0.0.1", 0))
+            return sock.getsockname()[1]
+
+    def test_reuses_running_editor(self):
+        port = self.free_port()
+        self.start_editor(port)
+        handler = type("TestHandler", (blog.BlogRequestHandler,), {"root": self.root})
+        server, bound_port = blog.bind_editor_server("127.0.0.1", port, handler)
+        self.assertIsNone(server)
+        self.assertEqual(bound_port, port)
+        self.assertTrue(blog.editor_already_running("127.0.0.1", port))
+
+    def test_uses_next_port_when_another_service_owns_the_default(self):
+        port = self.free_port()
+
+        class QuietHandler(BaseHTTPRequestHandler):
+            def log_message(self, format, *args):
+                return
+
+            def do_GET(self):
+                self.send_response(200)
+                self.end_headers()
+                self.wfile.write(b"not the editor")
+
+        occupied = ThreadingHTTPServer(("127.0.0.1", port), QuietHandler)
+        thread = threading.Thread(target=occupied.serve_forever, daemon=True)
+        thread.start()
+        self.servers.append(occupied)
+
+        handler = type("TestHandler", (blog.BlogRequestHandler,), {"root": self.root})
+        server, bound_port = blog.bind_editor_server("127.0.0.1", port, handler)
+        self.assertIsNotNone(server)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        self.servers.append(server)
+        self.threads.append(thread)
+        self.assertNotEqual(bound_port, port)
+        self.assertGreaterEqual(bound_port, port + 1)
 
 
 class RepoPostTests(unittest.TestCase):
